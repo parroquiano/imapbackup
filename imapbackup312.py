@@ -231,10 +231,15 @@ def get_names(server: imaplib.IMAP4, thunderbird: bool, nospinner: bool, quiet: 
     spinner.spin()
     names: List[Tuple[str, str]] = []
     for raw in data:
+        if raw is None:  # imaplib returns [None] when LIST has no matches.
+            continue
         row_str = str(raw, 'utf-8', 'replace')
         try:
             lst = parse_list(row_str)
         except (ValueError, IndexError):
+            continue
+        # A hierarchy container can have selectable children listed separately.
+        if any(isinstance(flag, str) and flag.lower() == r'\noselect' for flag in lst[0]):
             continue
         delim = lst[1]; foldername = lst[2]  # type: ignore[index]
         if thunderbird:
